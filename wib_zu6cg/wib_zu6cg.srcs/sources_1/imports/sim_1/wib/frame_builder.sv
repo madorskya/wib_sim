@@ -1,4 +1,4 @@
-module frame_builder
+module frame_builder #(parameter int HIT_THRESHOLD_WIDTH = 8)
 (
     input [13:0] deframed [15:0][31:0], // [link][sample]
     input [ 7:0] time8 [15:0], //[link]
@@ -33,7 +33,9 @@ module frame_builder
     input [3:0]  psr_cal, 
     input        ws, 
     input [15:0] flex,
-    input raw_channel_map
+    input raw_channel_map,
+    input [7:0] extra_headers,
+    input [HIT_THRESHOLD_WIDTH-1:0] tpg_hit_threshold
 );
 
     reg [63:0] tstamp_deframed;
@@ -42,7 +44,7 @@ module frame_builder
         for (gi = 0; gi < 8; gi++)
         begin
             // one FB for every 64 channels
-            frame_builder_single #(.NUM(gi)) fbs
+            frame_builder_single #(.NUM(gi), .HIT_THRESHOLD_WIDTH(HIT_THRESHOLD_WIDTH)) fbs
             (
                 .deframed             (deframed [gi*2+1 : gi*2]),
                 .time8                (time8    [gi*2+1 : gi*2]),
@@ -73,7 +75,9 @@ module frame_builder
                 .psr_cal              (psr_cal [gi/2] ), 
                 .ws                   (ws         ), 
                 .flex                 (flex       ),
-                .raw_channel_map      (raw_channel_map)
+                .raw_channel_map      (raw_channel_map),
+                .extra_headers        (extra_headers),
+                .tpg_hit_threshold    (tpg_hit_threshold)
             );
         end
     endgenerate

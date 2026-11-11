@@ -1,7 +1,8 @@
 module frame_builder_single #
 (
     parameter NUM = 0, // number of this frame builder 
-    parameter NLINKS = 2 // number of links processed
+    parameter NLINKS = 2, // number of links processed
+    parameter int HIT_THRESHOLD_WIDTH = 8 // for TPG
 )
 (
     input [13:0] deframed [NLINKS-1:0][31:0], // [link][sample]
@@ -34,7 +35,9 @@ module frame_builder_single #
     input        psr_cal, 
     input        ws, 
     input [15:0] flex,
-    input raw_channel_map
+    input raw_channel_map,
+    input [7:0] extra_headers,
+    input [HIT_THRESHOLD_WIDTH-1:0] tpg_hit_threshold
 );
 
     localparam NADCS = NLINKS * 2; // 2 ADCs per link
@@ -43,7 +46,7 @@ module frame_builder_single #
     reg [NLINKS-1:0] valid_aligned;
     
     reg [13:0] fake_data [NLINKS-1:0][31:0]; // [link][sample]
-    integer i, j, k, l;
+    integer i, j, k, l, m;
     always @(*)
     begin
         for (i = 0; i < NLINKS; i++) // link loop
@@ -58,9 +61,11 @@ module frame_builder_single #
 // within each link: 
 // samples [15:0] = ADC0, samples [31:16] = ADC1
 
+    reg [13:0] tpg_adc_in [63:0];
     reg [13:0] deframed_mapped [NADCS-1:0][15:0]; // [adc][sample]
     always @(*)
     begin
+        m = 0;
         for (k = 0; k < NADCS; k++) // adc loop, two ADCs per link
         begin
             for (l = 0; l < 16; l++) // sample loop
@@ -68,6 +73,8 @@ module frame_builder_single #
                 // first index: 4 links per FEMB, 2 links per COLDATA, 1/2 link per ADC
                 // second index: (ADC0 or 1) *16 + sample
                 deframed_mapped[k][l] = deframed_aligned[k/2][{k[0], l[3:0]}];
+                tpg_adc_in[m] = deframed_mapped[k][l]; // combined input data for TPG
+                m++;
             end
         end
     end
@@ -91,6 +98,7 @@ module frame_builder_single #
         HEAD0,
         HEAD1,
         HEAD2,
+        HEAD3,
         DATA
     } fb_state_t;
 
@@ -119,7 +127,8 @@ module frame_builder_single #
     reg [7:0] time16_mismatch;
     wire [5:0] version; 
 
-    assign version = 6'h5; // DAQ readout version with mapping for mono FEMB and DEIMOS
+    assign version = (extra_headers == 8'b0) ? 6'h5 : 6'h6; // DAQ readout version with mapping for mono FEMB and DEIMOS
+    // with extra header words the version becomes = 6
 
     assign header[0] = timestamp_reclocked;
 
@@ -138,8 +147,8 @@ module frame_builder_single #
     assign header[1][63:56] = NUM[2:0]                  ; // Channel ID               
     assign header[1][32]    = 1'b0;                     ; // Reserved                 
 
-    assign header[2] = 64'h0; // reserved
-
+    assign header[2] = {56'h0, extra_headers}; //64'h0; // reserved
+    reg [7:0] extra_header_cnt; // extra header words counter, tests only
 
     // DAQ request FSM
     always @(posedge rxclk2x)
@@ -216,6 +225,10 @@ module frame_builder_single #
         rq_served[3:1] = rq_served[2:0];
     end
     
+    reg tpg_fifo_rd_en;
+    wire tpg_fifo_empty;
+    reg tpg_fifo_empty_r;
+    reg [63:0] tpg_fifo_data;
     reg [5:0] tick; // clock tick counter
     // formatting FSM
     always @(posedge ts_clk)
@@ -227,6 +240,7 @@ module frame_builder_single #
         end
     
         rq_served[0] = 1'b0; 
+        tpg_fifo_rd_en = 1'b0; // normally don't read from TPG fifo
         case (fb_state)
             IDLE:
             begin
@@ -278,7 +292,30 @@ module frame_builder_single #
                 ddi_d = header[2];
                 ddi_d_valid = 1'b1;
                 ddi_d_last  = 1'b0;
-                fb_state = DATA;
+                extra_header_cnt = extra_headers;
+                tpg_fifo_rd_en = 1'b1; // read from TPG fifo here
+                tpg_fifo_empty_r = tpg_fifo_empty; // remember empty state
+                if (extra_headers == 8'h0) fb_state = DATA;
+                else fb_state = HEAD3;
+            end
+            
+            HEAD3:
+            begin
+                ddi_d = tpg_fifo_empty_r == 1'b1 ? 64'h0 : tpg_fifo_data; // send TPG data only if available
+                ddi_d_valid = 1'b1;
+                ddi_d_last  = 1'b0;
+                // move to DATA if extra headers are expired
+                if (extra_header_cnt == 8'b0)
+                begin 
+                    fb_state = DATA;
+                end 
+                else
+                begin 
+                    tpg_fifo_rd_en = 1'b1; // keep readind from TPG fifo here
+                    tpg_fifo_empty_r = tpg_fifo_empty; // remember empty state
+                    extra_header_cnt --;
+                end
+                
             end
             
             DATA:
@@ -315,6 +352,29 @@ module frame_builder_single #
         
     end
 
+    trigger_primitive_generator tpg
+    (
+        .clk125        (rxclk2x),   // TPG processing / FIFO write clock
+        .clk62p5       (ts_clk),  // FIFO read clock / frame-builder clock
+        .reset         (reset),
+        .adc_in        (tpg_adc_in), // how to reformat
+        .aligned       (1'b1), // what is this?
+        .timestamp_in  (ts_tstamp), // which time stamp?
+    
+        .version       (version),
+        .detid         (det_id),
+    
+        .boardid       ({bp_crate_addr, bp_slot_addr}), // is this OK?
+        .groupid       (NUM[2:0]), // Frame builder #
+    
+        .hit_threshold (tpg_hit_threshold),
+    
+        .fifo_rd_en    (tpg_fifo_rd_en),
+        .fifo_data     (tpg_fifo_data),
+        .fifo_empty    (tpg_fifo_empty),
+        .fifo_full     ()
+    );
+    
     ila_3 ila_daq_rq 
     (
         .clk     (rxclk2x), // input wire clk
