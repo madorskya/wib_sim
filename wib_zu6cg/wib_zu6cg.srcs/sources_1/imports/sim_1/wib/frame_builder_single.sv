@@ -375,29 +375,30 @@ module frame_builder_single #
         .fifo_full     ()
     );
     
-    ila_3 ila_daq_rq 
-    (
-        .clk     (rxclk2x), // input wire clk
-        .probe0  (rq_state), // input wire [2:0]  probe0
-        .probe1  (data_ready[0]), // input wire [0:0]  probe1
-        .probe2  (rq_served[3:1]), // input wire [3:0]  probe2
-        .probe3  (valid_aligned), // input wire [7:0]  probe3
-        .probe4  (link_mask), // input wire [7:0]  probe4
-        .probe5  (valid12), // input wire [7:0]  probe5
-        .probe6  (valid14),
-        .probe7  (valid_aligned),
-        .probe8  (time16_reclocked[0]),
-        .probe9  (time16_reclocked[1]),
-        .probe10 (fb_state),
-        .probe11 (data_cnt),
-        .probe12 (data_ready[3:1]),
-        .probe13 (rq_served[0]),
-        .probe14 (timestamp_reclocked),
-        .probe15 (tick),
-        .probe16 (ddi_d),
-        .probe17 (ddi_d_valid),
-        .probe18 (ddi_d_last)
-    );
+    // ILA commented out to improve TPG timing
+    // ila_3 ila_daq_rq 
+    // (
+    //     .clk     (rxclk2x), // input wire clk
+    //     .probe0  (rq_state), // input wire [2:0]  probe0
+    //     .probe1  (data_ready[0]), // input wire [0:0]  probe1
+    //     .probe2  (rq_served[3:1]), // input wire [3:0]  probe2
+    //     .probe3  (valid_aligned), // input wire [7:0]  probe3
+    //     .probe4  (link_mask), // input wire [7:0]  probe4
+    //     .probe5  (valid12), // input wire [7:0]  probe5
+    //     .probe6  (valid14),
+    //     .probe7  (valid_aligned),
+    //     .probe8  (time16_reclocked[0]),
+    //     .probe9  (time16_reclocked[1]),
+    //     .probe10 (fb_state),
+    //     .probe11 (data_cnt),
+    //     .probe12 (data_ready[3:1]),
+    //     .probe13 (rq_served[0]),
+    //     .probe14 (timestamp_reclocked),
+    //     .probe15 (tick),
+    //     .probe16 (ddi_d),
+    //     .probe17 (ddi_d_valid),
+    //     .probe18 (ddi_d_last)
+    // );
 
 endmodule
 

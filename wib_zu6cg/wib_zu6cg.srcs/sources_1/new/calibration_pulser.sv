@@ -42,13 +42,14 @@ module calibration_pulser
         high_cnt++; 
     end
 
-    ila_cal_pulse ila_cp
-    (
-        .clk    (clk), // input wire clk
-        .probe0 (adc_clk_phase), // input wire [4:0]  probe0  
-        .probe1 (period_cnt), // input wire [20:0]  probe1 
-        .probe2 (high_cnt), // input wire [26:0]  probe2 
-        .probe3 (pulse), // input wire [0:0]  probe3 
-        .probe4 (cp) // input wire [3:0]  probe4
-    );
+    // ILA commented out to improve TPG timing
+    // ila_cal_pulse ila_cp
+    // (
+    //     .clk    (clk), // input wire clk
+    //     .probe0 (adc_clk_phase), // input wire [4:0]  probe0  
+    //     .probe1 (period_cnt), // input wire [20:0]  probe1 
+    //     .probe2 (high_cnt), // input wire [26:0]  probe2 
+    //     .probe3 (pulse), // input wire [0:0]  probe3 
+    //     .probe4 (cp) // input wire [3:0]  probe4
+    // );
 endmodule
