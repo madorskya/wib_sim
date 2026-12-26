@@ -144,32 +144,31 @@ module timing_endpoint_dcsk
     assign tx_dis_0[0] = pdts_endpoint_wrapper_0_tx_dis;
     assign txd_0 = pdts_endpoint_wrapper_0_txd;
     
-    // ILA commented out to improve TPG timing
-    // timing_ila t_ila
-    // (
-    //     .clk     (clk_wiz_0_clk_out1),
-    //     .probe0  (ts_reclock_0_stat_out),
-    //     .probe1  (ts_reclock_0_rst_out),
-    //     .probe2  (ts_reclock_0_rdy_out),
-    //     .probe3  (ts_reclock_0_sync_out),
-    //     .probe4  (ts_reclock_0_sync_stb_out),
-    //     .probe5  (sda_out),
-    //     .probe6  (ts_reclock_0_tstamp_out),
-    //     .probe7  (ts_reclock_0_ts_valid),
-    //     .probe8  (ts_reclock_0_cmd_bit_idle),
-    //     .probe9  (ts_reclock_0_cmd_bit_edge),
-    //     .probe10 (ts_reclock_0_cmd_bit_sync),
-    //     .probe11 (ts_reclock_0_cmd_bit_act),
-    //     .probe12 (ts_reclock_0_cmd_bit_reset),
-    //     .probe13 (ts_reclock_0_cmd_bit_adc_reset),
-    //     .probe14 (scl),
-    //     .probe15 (fast_command_out),
-    //     .probe16 (pdts_endpoint_wrapper_0_txd),
-    //     .probe17 (pdts_endpoint_wrapper_0_tx_dis),
-    //     .probe18 (bp_io_t_1),
-    //     .probe19 (bp_io_o_1),
-    //     .probe20 (sda_in)
-    // );
+    timing_ila t_ila
+    (
+        .clk     (clk_wiz_0_clk_out1),
+        .probe0  (ts_reclock_0_stat_out),
+        .probe1  (ts_reclock_0_rst_out),
+        .probe2  (ts_reclock_0_rdy_out),
+        .probe3  (ts_reclock_0_sync_out),
+        .probe4  (ts_reclock_0_sync_stb_out),
+        .probe5  (sda_out),
+        .probe6  (ts_reclock_0_tstamp_out),
+        .probe7  (ts_reclock_0_ts_valid),
+        .probe8  (ts_reclock_0_cmd_bit_idle),
+        .probe9  (ts_reclock_0_cmd_bit_edge),
+        .probe10 (ts_reclock_0_cmd_bit_sync),
+        .probe11 (ts_reclock_0_cmd_bit_act),
+        .probe12 (ts_reclock_0_cmd_bit_reset),
+        .probe13 (ts_reclock_0_cmd_bit_adc_reset),
+        .probe14 (scl),
+        .probe15 (fast_command_out),
+        .probe16 (pdts_endpoint_wrapper_0_txd),
+        .probe17 (pdts_endpoint_wrapper_0_tx_dis),
+        .probe18 (bp_io_t_1),
+        .probe19 (bp_io_o_1),
+        .probe20 (sda_in)
+    );
     
     pdts_endpoint_wrapper pdts_endpoint_wrapper_i
     (
